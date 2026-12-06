@@ -43,6 +43,7 @@ import {
   addMonths,
   calculateFinance,
   cardInstallmentAmount,
+  categoryDetails,
   currentMonth,
   daysUntil,
   formatCurrency,
@@ -1340,6 +1341,7 @@ function renderHistory() {
       ${panel({ title: "Para onde foi o dinheiro", subtitle: monthLabel(state.month), span: 5, body: donutChart(selected.byCategory, { centerLabel: "Gastos" }) })}
       ${panel({ title: "Evolução realizada", subtitle: "Sem misturar previsões com o que já aconteceu.", span: 7, body: groupedBarChart([...months].reverse().slice(-6).map((item) => ({ label: monthLabel(item.month).split(" de ")[0], income: item.income, expense: item.expense, balance: item.balance }))) })}
     </section>
+    ${categoryDetailPanels(categoryDetails(state.data, state.month))}
     <section class="panel history-panel">
       <div class="panel-header"><div><h2 class="panel-title">Fechamento mensal</h2><p class="panel-subtitle">Clique no mês no topo para analisar categorias e lançamentos.</p></div><a class="button ghost small" href="#/transactions">Ver lançamentos</a></div>
       <div class="history-list">
@@ -1347,6 +1349,39 @@ function renderHistory() {
       </div>
     </section>
   `;
+}
+
+function categoryDetailTable(group, tone) {
+  return `
+    <details class="category-detail" open>
+      <summary>
+        <span class="category-detail-name"><i class="category-dot" style="background:${escapeHtml(group.color)}"></i><strong>${escapeHtml(group.name)}</strong><small>${group.rows.length} lançamento(s)</small></span>
+        <strong class="${tone}">${formatCurrency(group.total)}</strong>
+      </summary>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Data</th><th>Descrição</th><th>Valor</th></tr></thead>
+          <tbody>
+            ${group.rows
+              .map((row) => {
+                const installments = Math.max(1, Math.trunc(toNumber(row.installments)) || 1);
+                const parcel = row.type === "card" ? (installments > 1 ? ` · ${Math.max(1, Math.trunc(toNumber(row.currentInstallment)) || 1)}/${installments}` : " · À vista") : "";
+                return `<tr><td>${formatDate(row.date)}</td><td><span class="cell-main"><strong>${escapeHtml(row.description)}</strong><span>${escapeHtml(row.paymentMethod || titleCase(row.type))}${escapeHtml(parcel)}</span></span></td><td class="amount ${tone}">${formatCurrency(row.displayAmount)}</td></tr>`;
+              })
+              .join("")}
+          </tbody>
+        </table>
+      </div>
+    </details>`;
+}
+
+function categoryDetailPanels(details) {
+  const section = (title, groups, tone) => `
+    <section class="panel category-detail-panel">
+      <div class="panel-header"><div><h2 class="panel-title">${escapeHtml(title)} por categoria</h2><p class="panel-subtitle">${escapeHtml(monthLabel(state.month))} · total ${formatCurrency(groups.reduce((sum, group) => sum + group.total, 0))}</p></div></div>
+      ${groups.map((group) => categoryDetailTable(group, tone)).join("") || `<div class="empty-state compact">Nada registrado neste mês.</div>`}
+    </section>`;
+  return section("Gastos", details.expense, "negative") + section("Receitas", details.income, "positive");
 }
 
 function renderRegistrations() {
@@ -1600,7 +1635,8 @@ function monthlyTransactionRecords(finance) {
 function transactionDisplayedTotal(records) {
   return records.reduce((total, transaction) => {
     const amount = transaction.type === "card" ? cardInstallmentAmount(transaction) : toNumber(transaction.amount);
-    return total + amount;
+    // Receita desconta do total de gastos (ex.: desconto no aluguel).
+    return transaction.type === "income" ? total - amount : total + amount;
   }, 0);
 }
 

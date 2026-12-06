@@ -3163,3 +3163,12 @@ body.modal-open {
 .consumption-delta { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
 .consumption-delta svg { width: 14px; height: 14px; }
 .form-error { margin: 10px 0 0; color: #b42318; font-size: 0.9rem; }
+
+/* Detalhamento por categoria no Histórico */
+.category-detail-panel { margin-bottom: 18px; }
+.category-detail { border-top: 1px solid var(--line); padding: 4px 0; }
+.category-detail > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 4px; cursor: pointer; list-style: none; }
+.category-detail > summary::-webkit-details-marker { display: none; }
+.category-detail-name { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.category-detail-name small { color: var(--muted); }
+.category-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }

@@ -109,6 +109,41 @@ export function getCategoryColor(data, id) {
   return getCategory(data, id)?.color || "#64748b";
 }
 
+// Lançamentos do mês agrupados por categoria, usando as mesmas regras dos totais do Histórico.
+export function categoryDetails(data, month) {
+  const isFutureMonth = month > currentMonth();
+  const build = (transactions, amountOf) => {
+    const groups = new Map();
+    for (const transaction of transactions) {
+      const id = transaction.categoryId || "";
+      const group = groups.get(id) || {
+        id,
+        name: id ? getCategoryName(data, id) : "Sem categoria",
+        color: id ? getCategoryColor(data, id) : "#64748b",
+        total: 0,
+        rows: [],
+      };
+      const amount = amountOf(transaction);
+      group.total += amount;
+      group.rows.push({ ...transaction, displayAmount: amount });
+      groups.set(id, group);
+    }
+    return [...groups.values()]
+      .map((group) => ({ ...group, rows: group.rows.sort((a, b) => String(b.date).localeCompare(String(a.date))) }))
+      .sort((a, b) => b.total - a.total);
+  };
+  const transactions = transactionsForMonth(data, month);
+  return {
+    income: build(transactions.filter((transaction) => transaction.type === "income"), (transaction) => toNumber(transaction.amount)),
+    expense: isFutureMonth
+      ? []
+      : build(
+          transactions.filter((transaction) => transaction.type !== "income" && transaction.type !== "transfer"),
+          (transaction) => (transaction.type === "card" ? cardInstallmentAmount(transaction) : toNumber(transaction.amount)),
+        ),
+  };
+}
+
 export function getAccount(data, id) {
   return data.accounts.find((account) => account.id === id);
 }

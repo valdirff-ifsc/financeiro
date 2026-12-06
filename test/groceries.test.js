@@ -31,3 +31,24 @@ test("sanitiza resposta da IA", () => {
   assert.deepEqual([result.items[0].quantity, result.items[0].unit, result.items[0].totalPrice], [0.3, "kg", 4.5]);
   assert.deepEqual(normalizeQuantity(2, "xx"), { quantity: 2, unit: "un" });
 });
+
+import { categoryDetails } from "../src/calculations.js";
+
+test("detalha gastos e receitas por categoria", () => {
+  const data = {
+    categories: [{ id: "c1", name: "Mercado", color: "#d97706" }, { id: "c2", name: "Salário", color: "#1f9d55" }],
+    accounts: [], cards: [], planningItems: [],
+    transactions: [
+      { id: "1", type: "expense", description: "Feira", amount: 50, date: "2026-10-05", categoryId: "c1" },
+      { id: "2", type: "expense", description: "Padaria", amount: 30, date: "2026-10-09", categoryId: "c1" },
+      { id: "3", type: "income", description: "Salário", amount: 5000, date: "2026-10-05", categoryId: "c2" },
+      { id: "4", type: "transfer", description: "Entre contas", amount: 100, date: "2026-10-06", categoryId: "" },
+      { id: "5", type: "expense", description: "Outro mês", amount: 99, date: "2026-09-06", categoryId: "c1" },
+    ],
+  };
+  const result = categoryDetails(data, "2026-10");
+  assert.equal(result.expense.length, 1);
+  assert.equal(result.expense[0].total, 80);
+  assert.equal(result.expense[0].rows[0].description, "Padaria");
+  assert.equal(result.income[0].total, 5000);
+});
